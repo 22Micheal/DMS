@@ -101,19 +101,35 @@ WSGI_APPLICATION = "IDM.wsgi.application"
 ASGI_APPLICATION = "IDM.asgi.application"
 
 # ── Database ────────────────────────────────────────────────────────────────
-DATABASES = {
-    "default": dj_database_url.parse(
-        env("DATABASE_URL"),
-        conn_max_age=600,
-        engine="django.db.backends.mysql",
-    )
-}
-
-# MySQL options to avoid charset warnings and ensure strict mode
-DATABASES["default"]["OPTIONS"] = {
-    "charset": "utf8mb4",
-    "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
-}
+# Support both MySQL and PostgreSQL (Neon) based on DATABASE_URL
+DATABASE_URL = env("DATABASE_URL", default="")
+if DATABASE_URL.startswith("postgres"):
+    # PostgreSQL / Neon configuration
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            engine="django.db.backends.postgresql",
+        )
+    }
+    # Neon requires SSL
+    DATABASES["default"]["OPTIONS"] = {
+        "sslmode": "require",
+    }
+else:
+    # MySQL configuration (legacy)
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            engine="django.db.backends.mysql",
+        )
+    }
+    # MySQL options to avoid charset warnings and ensure strict mode
+    DATABASES["default"]["OPTIONS"] = {
+        "charset": "utf8mb4",
+        "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
+    }
 
 # ── Auth & JWT ───────────────────────────────────────────────────────────────
 AUTH_USER_MODEL = "accounts.User"
@@ -193,7 +209,7 @@ CELERY_TASK_ROUTES = {
     "apps.documents.tasks.generate_document_preview": {"queue": "preview"},
 }
 
-# ── Elasticsearch ─────────────────────────────────────────────────────────────
+# ── Elasticsearch ────────────────────────────────��────────────────────────────
 ELASTICSEARCH_DSL = {
     "default": {"hosts": env("ELASTICSEARCH_URL", default="http://localhost:9200")},
 }
