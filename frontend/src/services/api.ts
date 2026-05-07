@@ -4,6 +4,7 @@ import type {
   DocumentEditTokenResponse,
   DocumentPreviewResponse,
 } from "@/types";
+import { installMockAdapter } from "./mockAdapter";
 
 // ── OCR suggestion types (exported for use in components) ─────────────────────
 
@@ -100,6 +101,12 @@ export const api = axios.create({
   baseURL: apiBaseUrl,
   headers: { "Content-Type": "application/json" },
 });
+
+// Install mock adapter if VITE_USE_MOCK is true (for testing without backend)
+const useMock = import.meta.env.VITE_USE_MOCK === "true";
+if (useMock) {
+  installMockAdapter(api);
+}
 
 let refreshPromise: Promise<string> | null = null;
 
